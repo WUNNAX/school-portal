@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parent Dashboard | EduConnect</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #263247;
+        }
+        header {
+            background: #173b67;
+            color: white;
+            padding: 22px;
+        }
+        main {
+            max-width: 1000px;
+            margin: 25px auto;
+            padding: 0 16px;
+        }
+        .student-card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,.06);
+        }
+        .section {
+            border-top: 1px solid #e5eaf0;
+            margin-top: 16px;
+            padding-top: 12px;
+        }
+        .item {
+            padding: 9px 0;
+            border-bottom: 1px solid #edf0f4;
+        }
+        .muted { color: #718096; }
+        .logout { color: white; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>EduConnect Parent Portal</h1>
+    <p>Welcome, {{ request.user.username }}</p>
+    <a class="logout" href="{% url 'logout' %}">Log out</a>
+</header>
+
+<main>
+    <h2>Your Children</h2>
+
+    {% for student in students %}
+    <section class="student-card">
+        <h2>{{ student.first_name }} {{ student.last_name }}</h2>
+        <p class="muted">
+            Admission: {{ student.admission_number }} |
+            Grade: {{ student.grade_level }}
+        </p>
+
+        <div class="section">
+            <h3>Academic Results</h3>
+            {% for result in student.results.all %}
+                <div class="item">
+                    {{ result.subject }} — {{ result.score }}%
+                    <span class="muted">({{ result.exam_date }})</span>
+                </div>
+            {% empty %}
+                <p class="muted">No results recorded yet.</p>
+            {% endfor %}
+        </div>
+
+        <div class="section">
+            <h3>Attendance</h3>
+            {% for record in student.attendance.all %}
+                <div class="item">
+                    {{ record.date }} — {{ record.status }}
+                </div>
+            {% empty %}
+                <p class="muted">No attendance records yet.</p>
+            {% endfor %}
+        </div>
+
+        <div class="section">
+            <h3>School Fees</h3>
+            {% for fee in student.fees.all %}
+                <div class="item">
+                    {{ fee.term }} |
+                    Due: {{ fee.amount_due }} |
+                    Paid: {{ fee.amount_paid }} |
+                    Balance: {{ fee.balance }}
+                </div>
+            {% empty %}
+                <p class="muted">No fee records yet.</p>
+            {% endfor %}
+        </div>
+    </section>
+    {% empty %}
+        <p>No students are currently linked to your parent account. Please contact the school office.</p>
+    {% endfor %}
+</main>
+</body>
+</html>

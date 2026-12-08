@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Access Restricted | EduConnect</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .box {
+            background: white;
+            padding: 35px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 400px;
+            margin: 20px;
+        }
+        h1 { color: #173b67; }
+        a { color: #173b67; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h1>Access Restricted</h1>
+        <p>Your account is not linked to a parent profile.</p>
+        <p>Please contact the school administration for assistance.</p>
+        <a href="{% url 'logout' %}">Log out</a>
+    </div>
+</body>
+</html>

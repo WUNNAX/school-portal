@@ -1,0 +1,288 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduConnect | School Portal</title><style>
+:root {
+    --green: #00A86B;
+    --dark: #17232D;
+    --light: #F4F7F6;
+    --white: #FFFFFF;
+    --muted: #718096;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: var(--light);
+    color: var(--dark);
+}
+
+nav {
+    background: var(--dark);
+    color: white;
+    padding: 18px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.logo {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.logo span {
+    color: var(--green);
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin-left: 18px;
+    font-size: 14px;
+}
+
+.hero {
+    background: linear-gradient(120deg, #087C55, #00A86B);
+    color: white;
+    padding: 55px 6%;
+}
+
+.hero h1 {
+    font-size: clamp(27px, 5vw, 42px);
+    margin: 0 0 12px;
+}
+
+.hero p {
+    opacity: .9;
+    font-size: 16px;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+.search-box {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+}
+
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+button, .btn {
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 13px 20px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.student-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+}
+
+.student-card {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    border: 1px solid #e8eeeb;
+    box-shadow: 0 4px 15px rgba(0,0,0,.035);
+}
+
+.student-card h3 {
+    margin: 0 0 8px;
+}
+
+.admission {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    margin: 8px 5px 0 0;
+}
+
+.grade {
+    background: #e7f7ef;
+    color: #087C55;
+}
+
+.paid, .present {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.owing, .absent {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.late {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.empty {
+    background: white;
+    padding: 35px;
+    text-align: center;
+    border-radius: 12px;
+}
+
+footer {
+    text-align: center;
+    padding: 30px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+@media(max-width:600px) {
+    nav {
+        padding: 18px;
+    }
+
+    nav a {
+        margin-left: 8px;
+    }
+
+    .hero {
+        padding: 40px 22px;
+    }
+
+    .search-box {
+        flex-direction: column;
+    }
+
+    .section-heading {
+        align-items: flex-start;
+    }
+}
+</style></head><body><nav>
+    <div class="logo">Edu<span>Connect</span></div><div>
+    <a href="/">Home</a>
+    <a href="/accounts/login/">Teacher Login</a>
+    <a href="/admin/">Admin</a>
+</div>
+
+</nav><section class="hero">
+    <h1>Welcome to Your School Portal</h1>
+    <p>Student information and academic management, all in one place.</p>
+</section><div class="container"><form method="GET" action="" class="search-box">
+    <input
+        type="text"
+        name="search"
+        placeholder="Search students by name or admission number..."
+        value="{{ query|default:'' }}"
+    >
+    <button type="submit">Search Students</button>
+</form>
+
+<div class="section-heading">
+    <h2>Registered Students</h2>
+    <span>{{ students|length }} found</span>
+</div>
+
+{% if students %}
+
+<div class="student-grid">
+
+    {% for student in students %}
+
+    <div class="student-card">
+
+        <h3>{{ student.first_name }} {{ student.last_name }}</h3>
+
+        <div class="admission">
+            Admission No: {{ student.admission_number }}
+        </div>
+
+        <span class="badge grade">
+            Grade {{ student.grade_level }}
+        </span>
+
+        {% for fee in student.fees.all %}
+            {% if fee.is_paid %}
+                <span class="badge paid">PAID</span>
+            {% else %}
+                <span class="badge owing">OWING</span>
+            {% endif %}
+        {% endfor %}
+
+        <hr style="border:0;border-top:1px solid #eee;margin:18px 0;">
+
+        <strong>Academic Results</strong>
+
+        {% for result in student.results.all %}
+            <p>{{ result.subject }}: {{ result.score }}%</p>
+        {% empty %}
+            <p class="admission">No results recorded.</p>
+        {% endfor %}
+
+        <strong>Recent Attendance</strong>
+
+        {% for record in student.attendance.all|slice:":5" %}
+            <p>
+                {{ record.date }}
+                <span class="badge {{ record.status|lower }}">
+                    {{ record.status }}
+                </span>
+            </p>
+        {% empty %}
+            <p class="admission">No attendance recorded.</p>
+        {% endfor %}
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% else %}
+
+<div class="empty">
+    <h3>No students found</h3>
+    <p>Try another search term.</p>
+    <a href="/" class="btn">View All Students</a>
+</div>
+
+{% endif %}
+
+</div><footer>
+    EduConnect School Management System<br>
+    Powered by EduConnect Technology
+</footer></body>
+</html>

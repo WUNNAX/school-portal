@@ -1,0 +1,375 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>EduConnect | Teacher Dashboard</title><style>
+:root {
+    --green: #00A86B;
+    --dark: #17232D;
+    --background: #F4F7F6;
+    --muted: #718096;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: var(--background);
+    color: var(--dark);
+}
+
+.sidebar {
+    position: fixed;
+    width: 230px;
+    height: 100vh;
+    background: var(--dark);
+    color: white;
+    padding: 28px 20px;
+}
+
+.logo {
+    font-size: 23px;
+    font-weight: bold;
+    margin-bottom: 45px;
+}
+
+.logo span { color: var(--green); }
+
+.sidebar a {
+    display: block;
+    color: #dce5e2;
+    text-decoration: none;
+    padding: 14px;
+    margin: 8px 0;
+    border-radius: 7px;
+}
+
+.sidebar a:hover {
+    background: #263a43;
+}
+
+.main {
+    margin-left: 230px;
+    padding: 30px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.topbar h1 { margin: 0; }
+
+.logout {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    padding: 10px 17px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 18px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.03);
+}
+
+.stat-card h3 {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 12px;
+}
+
+.stat-card strong {
+    font-size: 29px;
+}
+
+.green { color: var(--green); }
+.red { color: #e74c3c; }
+.orange { color: #e69b19; }
+
+.panel {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.search {
+    display: flex;
+    gap: 8px;
+}
+
+.search input {
+    padding: 11px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    min-width: 0;
+}
+
+.search button, .grade-btn {
+    background: var(--green);
+    color: white;
+    border: none;
+    padding: 10px 13px;
+    border-radius: 6px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.table-wrap { overflow-x: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    min-width: 650px;
+}
+
+th, td {
+    padding: 15px 12px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+th {
+    background: #f7faf8;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.attendance-form {
+    display: inline-flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.attendance-form button {
+    border: none;
+    padding: 7px 9px;
+    border-radius: 5px;
+    color: white;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.present { background: #16a34a; }
+.absent { background: #dc2626; }
+.late { background: #d97706; }
+
+.message {
+    background: #dcfce7;
+    color: #166534;
+    padding: 13px;
+    margin-bottom: 15px;
+    border-radius: 7px;
+}
+
+@media(max-width:750px) {
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        padding: 15px;
+    }
+
+    .logo { margin-bottom: 10px; }
+
+    .sidebar a {
+        display: inline-block;
+        padding: 9px;
+        font-size: 13px;
+    }
+
+    .main {
+        margin-left: 0;
+        padding: 18px;
+    }
+
+    .topbar h1 { font-size: 23px; }
+}
+</style></head><body><aside class="sidebar"><div class="logo">Edu<span>Connect</span></div>
+
+<a href="{% url 'teacher_dashboard' %}">Dashboard</a>
+<a href="{% url 'home' %}">Public Homepage</a>
+<a href="/admin/">Administration</a>
+
+</aside><main class="main"><div class="topbar">
+
+    <div>
+        <h1>Teacher Dashboard</h1>
+        <p>Welcome, {{ request.user.username }} | {{ today }}</p>
+    </div>
+
+    <form method="POST" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button class="logout" type="submit">Logout</button>
+    </form>
+
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="message">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<section class="stats">
+
+    <div class="stat-card">
+        <h3>Total Students</h3>
+        <strong>{{ total_students }}</strong>
+    </div>
+
+    <div class="stat-card">
+        <h3>Present Today</h3>
+        <strong class="green">{{ present_today }}</strong>
+    </div>
+
+    <div class="stat-card">
+        <h3>Absent Today</h3>
+        <strong class="red">{{ absent_today }}</strong>
+    </div>
+
+    <div class="stat-card">
+        <h3>Late Today</h3>
+        <strong class="orange">{{ late_today }}</strong>
+    </div>
+
+    <div class="stat-card">
+        <h3>Outstanding Fees</h3>
+        <strong>${{ outstanding_fees|floatformat:2 }}</strong>
+    </div>
+
+</section>
+
+<section class="panel">
+
+    <div class="panel-header">
+        <h2>Student Management</h2>
+
+        <form method="GET" class="search">
+            <input
+                type="text"
+                name="search"
+                placeholder="Search students..."
+                value="{{ query }}"
+            >
+            <button type="submit">Search</button>
+        </form>
+    </div>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Admission Number</th>
+                    <th>Grade</th>
+                    <th>Academic Records</th>
+                    <th>Attendance</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for student in students %}
+
+                <tr>
+
+                    <td>
+                        <strong>
+                            {{ student.first_name }} {{ student.last_name }}
+                        </strong>
+                    </td>
+
+                    <td>{{ student.admission_number }}</td>
+
+                    <td>{{ student.grade_level }}</td>
+
+                    <td>
+                        <a
+                            href="{% url 'add_grade' student.id %}"
+                            class="grade-btn"
+                        >
+                           <a href="{% url 'student_profile' student.id %}"
+   class="grade-btn">
+   View Profile
+</a> Add Grade
+                        </a>
+                    </td>
+
+                    <td>
+
+                        <form
+                            method="POST"
+                            action="{% url 'mark_attendance' student.id 'Present' %}"
+                            class="attendance-form"
+                        >
+                            {% csrf_token %}
+                            <button class="present">Present</button>
+                        </form>
+
+                        <form
+                            method="POST"
+                            action="{% url 'mark_attendance' student.id 'Absent' %}"
+                            class="attendance-form"
+                        >
+                            {% csrf_token %}
+                            <button class="absent">Absent</button>
+                        </form>
+
+                        <form
+                            method="POST"
+                            action="{% url 'mark_attendance' student.id 'Late' %}"
+                            class="attendance-form"
+                        >
+                            {% csrf_token %}
+                            <button class="late">Late</button>
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="5">No students found.</td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+</main></body>
+</html>

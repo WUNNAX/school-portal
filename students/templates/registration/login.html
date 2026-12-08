@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login | EduConnect</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Arial, sans-serif;
+    background: #f1f7f3;
+    color: #17232d;
+}
+.login-box {
+    width: 90%;
+    max-width: 400px;
+    padding: 30px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px #00000012;
+}
+h1 { color: #087c50; }
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0 18px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+}
+button {
+    width: 100%;
+    padding: 13px;
+    background: #087c50;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+}
+</style>
+</head>
+<body>
+<div class="login-box">
+    <h1>EduConnect</h1>
+    <p>Sign in to your account.</p>
+
+    {% if form.errors %}
+        <p style="color:red;">Invalid username or password.</p>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        <label>Username</label>
+        {{ form.username }}
+
+        <label>Password</label>
+        {{ form.password }}
+
+        <input type="hidden" name="next" value="{{ next }}">
+
+        <button type="submit">Sign In</button>
+    </form>
+</div>
+</body>
+</html>

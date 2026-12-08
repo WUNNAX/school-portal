@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Student Profile | EduConnect</title>
+
+<style>
+* {box-sizing:border-box}
+
+body {
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#f4f7f6;
+    color:#17232d;
+}
+
+header {
+    background:#17232d;
+    color:white;
+    padding:22px;
+}
+
+header span {color:#00a86b}
+
+.container {
+    max-width:1000px;
+    margin:30px auto;
+    padding:15px;
+}
+
+.card {
+    background:white;
+    padding:22px;
+    border-radius:12px;
+    margin-bottom:20px;
+    box-shadow:0 3px 12px #00000008;
+}
+
+.stats {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+    gap:15px;
+}
+
+.stat {
+    background:#eaf7f0;
+    padding:18px;
+    border-radius:9px;
+}
+
+.stat strong {
+    display:block;
+    font-size:25px;
+    margin-top:10px;
+}
+
+table {
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td {
+    text-align:left;
+    padding:13px;
+    border-bottom:1px solid #eee;
+}
+
+th {color:#718096}
+
+.table-wrap {overflow-x:auto}
+
+.green {color:#00a86b}
+.red {color:#dc2626}
+
+.btn {
+    display:inline-block;
+    background:#00a86b;
+    color:white;
+    text-decoration:none;
+    padding:11px 17px;
+    border-radius:7px;
+}
+
+@media(max-width:600px) {
+    .container {padding:10px}
+    .card {padding:15px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>Edu<span>Connect</span> | Student Profile</h2>
+</header>
+
+<div class="container">
+
+<div class="card">
+
+    <h1>{{ student.first_name }} {{ student.last_name }}</h1>
+
+    <p>Admission Number: {{ student.admission_number }}</p>
+    <p>Grade Level: {{ student.grade_level }}</p>
+    <p>Date Enrolled: {{ student.date_enrolled }}</p>
+
+    <a href="{% url 'teacher_dashboard' %}" class="btn">
+        Back to Dashboard
+    </a>
+<a
+    href="{% url 'student_report_pdf' student.id %}"
+    class="btn"
+    style="margin-left:10px;"
+>
+    Download PDF Report
+</a>
+</div>
+
+<div class="stats">
+
+    <div class="stat">
+        Average Score
+        <strong>{{ average }}%</strong>
+    </div>
+
+    <div class="stat">
+        Present
+        <strong class="green">{{ present }}</strong>
+    </div>
+
+    <div class="stat">
+        Absent
+        <strong class="red">{{ absent }}</strong>
+    </div>
+
+    <div class="stat">
+        Late
+        <strong>{{ late }}</strong>
+    </div>
+
+    <div class="stat">
+        Total Classes Recorded
+        <strong>{{ total_classes }}</strong>
+    </div>
+
+</div>
+
+<div class="card">
+
+    <h2>Academic Results</h2>
+
+    <div class="table-wrap">
+    <table>
+        <tr>
+            <th>Subject</th>
+            <th>Score</th>
+            <th>Exam Date</th>
+        </tr>
+
+        {% for result in results %}
+        <tr>
+            <td>{{ result.subject }}</td>
+            <td>{{ result.score }}%</td>
+            <td>{{ result.exam_date }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="3">No academic results available.</td>
+        </tr>
+        {% endfor %}
+    </table>
+    </div>
+
+</div>
+
+<div class="card">
+
+    <h2>Attendance History</h2>
+
+    <div class="table-wrap">
+    <table>
+        <tr>
+            <th>Date</th>
+            <th>Status</th>
+        </tr>
+
+        {% for record in attendance %}
+        <tr>
+            <td>{{ record.date }}</td>
+            <td>{{ record.status }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="2">No attendance records.</td>
+        </tr>
+        {% endfor %}
+    </table>
+    </div>
+
+</div>
+
+<div class="card">
+
+    <h2>Fee Statement</h2>
+
+    <p>Total Fees: ${{ total_due|floatformat:2 }}</p>
+    <p>Total Paid: ${{ total_paid|floatformat:2 }}</p>
+
+    <h3>Outstanding Balance:
+        <span class="red">${{ balance|floatformat:2 }}</span>
+    </h3>
+
+    <div class="table-wrap">
+    <table>
+        <tr>
+            <th>Term</th>
+            <th>Amount Due</th>
+            <th>Amount Paid</th>
+            <th>Balance</th>
+        </tr>
+
+        {% for fee in fees %}
+        <tr>
+            <td>{{ fee.term }}</td>
+            <td>${{ fee.amount_due }}</td>
+            <td>${{ fee.amount_paid }}</td>
+            <td>${{ fee.balance }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4">No fee records.</td>
+        </tr>
+        {% endfor %}
+    </table>
+    </div>
+
+</div>
+
+</div>
+
+</body>
+</html>

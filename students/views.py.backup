@@ -1,0 +1,410 @@
+from io import BytesIO
+from django.http import HttpResponse
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle
+)
+from django.utils.html import escape
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.views.decorators.http import require_POST
+from django.db.models import Q
+from datetime import date
+from .models import Student, Result, Fee, Attendance
+
+
+def home(request):
+    query = request.GET.get('search', '')
+
+    students = Student.objects.all()
+
+    if query:
+        students = students.filter(
+            Q(first_name__icontains=query) |
+            Q(last_name__icontains=query) |
+            Q(admission_number__icontains=query)
+        )
+
+    return render(request, 'home.html', {
+        'students': students,
+        'query': query
+    })
+
+
+@login_required
+def teacher_dashboard(request):
+    if not request.user.is_staff:
+        return render(request, 'not_allowed.html')
+
+    today = date.today()
+
+    students = Student.objects.all()
+    attendance = Attendance.objects.filter(date=today)
+
+    total_students = students.count()
+    present_today = attendance.filter(status='Present').count()
+    absent_today = attendance.filter(status='Absent').count()
+    late_today = attendance.filter(status='Late').count()
+
+    outstanding_fees = sum(
+        (fee.balance() for fee in Fee.objects.all()),
+        start=0
+    )
+
+    query = request.GET.get('search', '')
+
+    if query:
+        students = students.filter(
+            Q(first_name__icontains=query) |
+            Q(last_name__icontains=query) |
+            Q(admission_number__icontains=query)
+        )
+
+    context = {
+        'students': students,
+        'total_students': total_students,
+        'present_today': present_today,
+        'absent_today': absent_today,
+        'late_today': late_today,
+        'outstanding_fees': outstanding_fees,
+        'query': query,
+        'today': today,
+    }
+
+    return render(request, 'teacher_dashboard.html', context)
+
+
+@login_required
+def add_grade(request, student_id):
+    if not request.user.is_staff:
+        return render(request, 'not_allowed.html')
+
+    student = get_object_or_404(Student, id=student_id)
+
+    if request.method == 'POST':
+        subject = request.POST.get('subject')
+        score = request.POST.get('score')
+
+        try:
+            score = int(score)
+
+            if not subject or not 0 <= score <= 100:
+                raise ValueError
+
+            Result.objects.create(
+                student=student,
+                subject=subject,
+                score=score
+            )
+
+            messages.success(
+                request,
+                f'Grade added for {student.first_name}!'
+            )
+
+            return redirect('teacher_dashboard')
+
+        except (ValueError, TypeError):
+            messages.error(request, 'Enter a valid subject and score between 0 and 100.')
+
+    return render(request, 'add_grade.html', {
+        'student': student
+    })
+
+
+@login_required
+@require_POST
+def mark_attendance(request, student_id, status):
+    if not request.user.is_staff:
+        return render(request, 'not_allowed.html')
+
+    if status not in ['Present', 'Absent', 'Late']:
+        messages.error(request, 'Invalid attendance status.')
+        return redirect('teacher_dashboard')
+
+    student = get_object_or_404(Student, id=student_id)
+
+    Attendance.objects.update_or_create(
+        student=student,
+        date=date.today(),
+        defaults={'status': status}
+    )
+
+    messages.success(
+        request,
+        f'{student.first_name} marked as {status}.'
+    )
+
+    return redirect('teacher_dashboard')
+@login_required
+def student_profile(request, student_id):
+    if not request.user.is_staff:
+        return render(request, 'not_allowed.html')
+
+    student = get_object_or_404(Student, id=student_id)
+
+    results = student.results.all().order_by('-exam_date')
+    attendance = student.attendance.all().order_by('-date')
+    fees = student.fees.all()
+
+    total_classes = attendance.count()
+    present = attendance.filter(status='Present').count()
+    absent = attendance.filter(status='Absent').count()
+    late = attendance.filter(status='Late').count()
+
+    average = 0
+
+    if results.exists():
+        average = sum(r.score for r in results) / results.count()
+
+    total_due = sum((f.amount_due for f in fees), start=0)
+    total_paid = sum((f.amount_paid for f in fees), start=0)
+    balance = total_due - total_paid
+
+    context = {
+        'student': student,
+        'results': results,
+        'attendance': attendance,
+        'fees': fees,
+        'average': round(average, 2),
+        'total_classes': total_classes,
+        'present': present,
+        'absent': absent,
+        'late': late,
+        'total_due': total_due,
+        'total_paid': total_paid,
+        'balance': balance,
+    }
+
+    return render(request, 'student_profile.html', context)
+@login_required
+def student_report_pdf(request, student_id):
+
+    if not request.user.is_staff:
+        return render(request, 'not_allowed.html')
+
+    student = get_object_or_404(Student, id=student_id)
+
+    results = student.results.all().order_by('subject')
+    attendance = student.attendance.all()
+    fees = student.fees.all()
+
+    # Academic performance
+    scores = [r.score for r in results]
+
+    average = (
+        sum(scores) / len(scores)
+        if scores else 0
+    )
+
+    # Attendance
+    present = attendance.filter(status='Present').count()
+    absent = attendance.filter(status='Absent').count()
+    late = attendance.filter(status='Late').count()
+
+    # Financial records
+    total_due = sum(
+        (f.amount_due for f in fees),
+        start=0
+    )
+
+    total_paid = sum(
+        (f.amount_paid for f in fees),
+        start=0
+    )
+
+    balance = total_due - total_paid
+
+    # Create PDF
+    buffer = BytesIO()
+
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=40,
+        leftMargin=40,
+        topMargin=40,
+        bottomMargin=40
+    )
+
+    styles = getSampleStyleSheet()
+
+    elements = []
+
+    elements.append(
+        Paragraph(
+            "<b>EDUCONNECT SCHOOL MANAGEMENT</b>",
+            styles['Title']
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            "STUDENT ACADEMIC REPORT",
+            styles['Heading2']
+        )
+    )
+
+    elements.append(Spacer(1, 20))
+
+    # Student information
+    student_data = [
+        ['Student Name', f'{escape(student.first_name)} {escape(student.last_name)}'],
+        ['Admission Number', escape(student.admission_number)],
+        ['Grade Level', str(student.grade_level)],
+        ['Date Enrolled', str(student.date_enrolled)],
+    ]
+
+    student_table = Table(
+        student_data,
+        colWidths=[150, 300]
+    )
+
+    student_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#E7F7EF')),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+        ('PADDING', (0, 0), (-1, -1), 9),
+    ]))
+
+    elements.append(student_table)
+
+    elements.append(Spacer(1, 25))
+
+    # Academic results
+    elements.append(
+        Paragraph("ACADEMIC PERFORMANCE", styles['Heading2'])
+    )
+
+    grade_data = [
+        ['Subject', 'Score', 'Exam Date']
+    ]
+
+    for result in results:
+        grade_data.append([
+            escape(result.subject),
+            f'{result.score}%',
+            str(result.exam_date)
+        ])
+
+    if not results:
+        grade_data.append(['No results recorded', '-', '-'])
+
+    grade_table = Table(
+        grade_data,
+        colWidths=[200, 100, 150]
+    )
+
+    grade_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#00A86B')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+        ('PADDING', (0, 0), (-1, -1), 9),
+    ]))
+
+    elements.append(grade_table)
+
+    elements.append(Spacer(1, 20))
+
+    elements.append(
+        Paragraph(
+            f"<b>Average Score:</b> {average:.2f}%",
+            styles['Normal']
+        )
+    )
+
+    elements.append(Spacer(1, 20))
+
+    # Attendance summary
+    elements.append(
+        Paragraph("ATTENDANCE SUMMARY", styles['Heading2'])
+    )
+
+    attendance_data = [
+        ['Present', 'Absent', 'Late'],
+        [str(present), str(absent), str(late)]
+    ]
+
+    attendance_table = Table(attendance_data)
+
+    attendance_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#17232D')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+        ('PADDING', (0, 0), (-1, -1), 10),
+    ]))
+
+    elements.append(attendance_table)
+
+    elements.append(Spacer(1, 20))
+
+    # Fee statement
+    elements.append(
+        Paragraph("FEE STATEMENT", styles['Heading2'])
+    )
+
+    fee_data = [
+        ['Description', 'Amount'],
+        ['Total Fees', f'${total_due:.2f}'],
+        ['Total Paid', f'${total_paid:.2f}'],
+        ['Outstanding Balance', f'${balance:.2f}'],
+    ]
+
+    fee_table = Table(fee_data)
+
+    fee_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#00A86B')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+        ('PADDING', (0, 0), (-1, -1), 9),
+    ]))
+
+    elements.append(fee_table)
+
+    elements.append(Spacer(1, 45))
+
+    elements.append(
+        Paragraph(
+            "Teacher's Comments: ______________________________",
+            styles['Normal']
+        )
+    )
+
+    elements.append(Spacer(1, 30))
+
+    elements.append(
+        Paragraph(
+            "Teacher Signature: _________________________________",
+            styles['Normal']
+        )
+    )
+
+    elements.append(Spacer(1, 20))
+
+    elements.append(
+        Paragraph(
+            "EduConnect | Official Student Report",
+            styles['Italic']
+        )
+    )
+
+    document.build(elements)
+
+    buffer.seek(0)
+
+    response = HttpResponse(
+        buffer.getvalue(),
+        content_type='application/pdf'
+    )
+
+    response['Content-Disposition'] = (
+        f'attachment; filename="student_{student.id}_report.pdf"'
+    )
+
+    return response
